@@ -1,5 +1,7 @@
 #include "ui/AppScreen.h"
 
+#include "ui/Fonts.h"
+#include "ui/Text.h"
 #include "ui/Wording.h"
 
 namespace ui {
@@ -17,7 +19,20 @@ void AppScreen::render(Display& display) {
 
   keys_ = keys();
   drawSoftKeys(display, layout_.softKeys, keys_);
+
+  // Inkdeck: on a page that scrolls, the empty notice line says that a swipe scrolls (board/Cst66xx.h). Plain small
+  // text, not the black bar of a notice; a notice takes the line when there is one.
+  if (notice_.empty()) {
+    const char* key = swipeHint();
+    if (key) {
+      const Font& small = font(FontSize::Small);
+      const std::string words = text::ellipsize(small, t().get(key), layout_.alert.w - 8);
+      text::drawCentered(display, small, layout_.alert, layout_.alert.y + (layout_.alert.h - small.lineHeight()) / 2, words);
+    }
+  }
 }
+
+const char* AppScreen::swipeHint() { return keys_.scroll ? "hint.swipe" : nullptr; }
 
 bool AppScreen::handle(const Input& input) {
   state_ = app().state();

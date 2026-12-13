@@ -27,8 +27,15 @@ unchanged and has not been tested again in Inkdeck.
 - Page one starts with **Write, Memo, Books, Agenda**, then the phone tiles that are set up, **Light** and **Power**.
 - Page two: Network, GPS, Clock, Settings, **Wi-Fi** (always shown), Motion, Tests, Status, as switched on in the settings.
 - Up/Down (`$`/mic) moves the selection, Enter or a tap opens a tile, the dots turn the page.
+- **Swipes (variant):** on every page that scrolls, swiping up or down scrolls (a list moves a screenful, the editor
+  five rows), and in a book a swipe in any direction turns the page. The line under the status bar says so on those
+  pages. A tap counts when the finger lifts, at the place it landed.
 - **Lock** (soft key): locks the device. It also locks by itself after 2 minutes without a key.
 - The three keys under the screen work everywhere: Home, Inbox, Compose.
+- **Welcome page (variant):** at the first start a page explains the FAT32 card (put in while the device is off), the
+  format the Write tile offers for an unreadable card, and the Wi-Fi tile with the hotspot, the web page and where
+  their passwords are shown. Close starts the device. The card remembers it (`/config/welcome.done`; delete the file to
+  see it again); without a readable card it shows at every start, beginning with what to do about the card.
 - The start picture shows the Inkdeck logo (ink drops over a dot-matrix INKDECK and a circuit trace), the board,
   the version and "by Ironylabs". The same picture stays on the screen while the device is switched off or asleep,
   and the lock screen shows a small logo at its foot.
@@ -57,6 +64,13 @@ project, the documents inside it.
 - Windows line ends are read; documents are saved with `\n`.
 - Documents up to 512 KB open; larger ones are listed but not opened.
 - The editor does not auto-lock.
+- **Outline:** tap the line with the document's name at the top to list its headings (`#` to `####`, indented by
+  level). Enter or a tap jumps to one; Back returns to the text.
+- **Earlier versions:** at the first save after opening a document, and then every 10 minutes of writing, the
+  version on the card is kept in `/old/<project>/<name>.1`; the older ones move on to `.2` … `.5`. To get one back,
+  rename it into the project folder in the web page's Files tab.
+- **Fewer flashes while typing:** the screen does a full (flashing) refresh at most every 40 changes instead of every
+  10, and otherwise when you pause for 4 seconds, so ghosts are cleared while you are not typing.
 
 ## Books (variant)
 
@@ -67,6 +81,9 @@ project, the documents inside it.
 - **Turning pages:** mic, Enter, Space or a tap on the right half: forward (into the next chapter at the end);
   `$` or a tap on the left half: back.
 - The top line shows the title, the chapter and the page (`3/12 · 5/9`). The last page says "The end".
+- **Text size:** the **F** key steps through small, medium and large. The book list says so at its foot, and the
+  first page of a book shows "F: text size" in its header until a page is turned. The page you were on stays in view, and the
+  size is kept for every book in `/books/reader.cfg`.
 - **Contents** (soft key): the chapters by title; Enter jumps to one.
 - Your place in each book is kept in `/books/reading.pos` (up to 200 books).
 - Text files up to 4 MB. PDFs are not read on the device: convert them to EPUB with Calibre, or read them in the
@@ -121,10 +138,17 @@ project, the documents inside it.
 - The screen shows the network, the hotspot password, the page's address, `http://inkdeck.local` on a home
   network **(variant)**, and the **web page password (variant)**.
 - **Web page password (variant)**: made by the device on a card that has none (8 characters, no look-alike letters)
-  and saved in `/config/secrets.toml`.
+  and saved in `/config/secrets.toml`. A password changed on the web page is shown on the device at once. Without a
+  readable card there is none, and the screen says so ("none yet. Put in a FAT32 card and restart.").
 - **mDNS (variant)**: the page answers at `http://inkdeck.local` on a home network.
 - Wi-Fi switches off by itself after the idle time; **it stays on while charging (variant)**.
 - The Wi-Fi tile is always shown **(variant)**.
+- **Pointers to the web page (variant)**: the Wi-Fi screen says what the page offers, both while Wi-Fi is off and
+  ("More options: open the page below in a browser") while it is on, and the Write tile's project list has the same
+  tip at its foot.
+- **QR codes (variant)**: **Q**, or a tap on the words under the buttons, shows the codes. On the access point there
+  are two: one joins the hotspot (the phone's camera offers to connect), one opens the page. On a home network there
+  is the page's. The address and the web password are written under them too. Any key goes back.
 
 ## Clock
 
@@ -145,7 +169,8 @@ when they are set up.
 - **SOS**: sends the position by SMS to the chosen person, with a warning and a countdown.
 - **Only contacts** can call or write; others are refused.
 - **School time**: hours in which calls are blocked.
-- **Light**: the front light on and off.
+- **Light**: the front light on and off. In Inkdeck the keyboard's backlight comes on and goes off with it
+  **(variant)**; locking or switching off puts both out.
 
 ## Device tiles (Phone OS)
 
@@ -196,6 +221,9 @@ e-ink look **(variant)**.
   **new folder** (variant: upload in pieces, download in 32 KB pieces, rename, new folder).
 - Edit small text files in place (Phone OS).
 - Hide or remove the leftovers a Mac puts on a card (Phone OS).
+- **Trash (variant)**: deleting a file moves it to `/trash` (a name it has already gets `-2`, `-3`, …). Deleting
+  inside `/trash` removes it for good, and **Empty trash** there removes everything in it. Logs and `/config` files
+  are deleted at once, as before.
 - Names are cleaned to what the card allows.
 - **Preview (variant)**:
   - Pictures (jpg, png, gif, bmp, webp, up to 12 MB) in grayscale on paper colour.

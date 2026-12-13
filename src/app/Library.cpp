@@ -154,6 +154,26 @@ bool Library::chapterText(int chapter, std::string& out, std::string& why) {
   return true;
 }
 
+int Library::textSize() {
+  if (textSize_ >= 0) return textSize_;
+  textSize_ = 1;
+  std::string text;
+  if (store_ && store_->read(kSettings, text, 256)) {
+    const size_t at = text.find("size=");
+    if (at != std::string::npos) {
+      const int n = std::atoi(text.c_str() + at + 5);
+      if (n >= 0 && n < kSizes) textSize_ = n;
+    }
+  }
+  return textSize_;
+}
+
+void Library::setTextSize(int size) {
+  if (size < 0 || size >= kSizes) return;
+  textSize_ = size;
+  if (store_) store_->write(kSettings, "size=" + std::to_string(size) + "\n");
+}
+
 void Library::loadPosition() {
   savedChapter_ = 0;
   savedOffset_ = 0;

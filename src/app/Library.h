@@ -60,6 +60,13 @@ public:
 
   static bool isBook(const std::string& name);
 
+  // Inkdeck: the reader's text size, 0 (small) .. 2 (large), 1 when nothing was chosen. Kept in /books/reader.cfg
+  // ("size=N") through the card's safe write, for every book.
+  static constexpr const char* kSettings = "/books/reader.cfg";
+  static constexpr int kSizes = 3;
+  int textSize();
+  void setTextSize(int size);
+
 private:
   bool readText(const std::string& path, std::string& why);
   void loadPosition();
@@ -75,4 +82,5 @@ private:
   std::vector<size_t> partStarts_;   // byte offsets of its parts
   int savedChapter_ = 0;
   uint32_t savedOffset_ = 0;
+  int textSize_ = -1;   // -1: not read from the card yet
 };

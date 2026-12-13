@@ -46,19 +46,21 @@ Click a picture to see it full size.
 
 | Tile | What it does |
 |---|---|
-| **Write** | Projects and Markdown documents on the SD card, in Draftling's folder layout. The editor styles Markdown as you type (headings, bold, italic, lists, quotes, code) and shows the markup on the cursor's line. Saves 3 seconds after you stop typing, when you leave, and with Save. Saving is safe against a pulled card or power loss |
-| **Books** | Reads EPUB, TXT and Markdown books from `/books`. Chapters laid out in pages, a table of contents, and your place in every book is remembered |
+| **Write** | Projects and Markdown documents on the SD card, in Draftling's folder layout. The editor styles Markdown as you type (headings, bold, italic, lists, quotes, code) and shows the markup on the cursor's line, with few screen flashes while you type. Tap the document's name for an outline of its headings. Saves 3 seconds after you stop typing, when you leave, and with Save; the last 5 earlier versions are kept in `/old`. Saving is safe against a pulled card or power loss |
+| **Books** | Reads EPUB, TXT and Markdown books from `/books`. Chapters laid out in pages, three text sizes (F key), a table of contents, and your place in every book is remembered. Swipe or tap the sides to turn pages |
 | **Agenda** | The next 14 days from calendar files in `/calendar`: `.ics` exports from Google, iCloud or Outlook, or simple text lists you can write on the device. Recurring events, countdown reminders, birthdays with age, banners for what is on now |
-| **Wi-Fi** | A hotspot (`inkdeck`) or your home network, with the file manager at `http://inkdeck.local`. Stays on while charging |
+| **Wi-Fi** | A hotspot (`inkdeck`) or your home network, with the file manager at `http://inkdeck.local`. QR codes (Q) to join the hotspot and open the page; the hotspot and web page passwords are shown. Stays on while charging |
 | **Clock** | Time from the mobile network, a GPS fix, or the internet while on Wi-Fi |
 | **Memo** | Voice memos: record with the microphone to WAV files in `/memos` and play them on the speaker |
 
-Also: switching off to deep sleep (a key or the side button wakes it), formatting an unreadable SD card on the
-device after two confirmations, and the interface in English, German, French, Czech and Slovak.
+Also: a welcome page at the first start, swiping to scroll on every page that scrolls, the keyboard backlight with
+the Light tile, switching off to deep sleep (a key or the side button wakes it), formatting an unreadable SD card on
+the device after two confirmations, and the interface in English, German, French, Czech and Slovak.
 
 **In the browser** (any phone, tablet or computer on the same Wi-Fi, no app needed)
 
-- **Files**: upload, download, rename, delete, new folders, for files of any size.
+- **Files**: upload, download, rename, delete, new folders, for files of any size. Deleted files go to `/trash`
+  first; Empty trash removes them for good.
 - **Preview**: pictures in grayscale, text and Markdown in the e-ink style, and **PDFs page by page**
   (PDF.js, built into the firmware, so it works offline on the hotspot). Your last page is remembered.
 - **Write**: edit the device's documents in the browser with a live preview, in sans, serif or typewriter
@@ -108,10 +110,11 @@ Notes for this board:
 ## First start
 
 1. Put the SD card in **while the device is off and unplugged**. The card is only looked for at start-up.
-2. Switch on. The start picture shows the Inkdeck logo and "by Ironylabs".
+2. Switch on. The start picture shows the Inkdeck logo and "by Ironylabs", then a **welcome page** explains the card
+   and the Wi-Fi tile. Close it to start; it does not come back with that card.
 3. Open **Wi-Fi** (page 2) and choose **Access point**. The screen shows the hotspot's password and the
    **web page password** (made by the device on a new card and kept in `/config/secrets.toml`).
-4. Join `inkdeck` from your phone and open `http://192.168.4.1`.
+4. Join `inkdeck` from your phone (or press **Q** and scan the code) and open `http://192.168.4.1`.
 5. In **Settings**, add your home Wi-Fi and your time zone (for example `America/New_York`), then restart.
    From then on, choose **Home network** on the device and open `http://inkdeck.local`.
 
@@ -127,10 +130,12 @@ Notes for this board:
 | `$` / mic | cursor up / down |
 | Shift + `$` / Shift + mic | cursor left / right |
 | tap on the text | puts the cursor there |
+| tap on the document's name | outline: jump to a heading |
+| swipe up / down | move five rows |
 | Close / Save | save and leave / save now |
 
-**Reader:** mic, Enter or a tap on the right half turns forward; `$` or a tap on the left half turns back;
-Contents lists the chapters. A PDF can be converted to EPUB with [Calibre](https://calibre-ebook.com/) to read it on
+**Reader:** mic, Enter, a swipe up or left, or a tap on the right half turns forward; `$`, a swipe down or right, or
+a tap on the left half turns back; **F** changes the text size; Contents lists the chapters. A PDF can be converted to EPUB with [Calibre](https://calibre-ebook.com/) to read it on
 the device, or read in the browser's preview.
 
 **Agenda lists** (`/calendar/*.txt`), one event per line:
@@ -150,6 +155,8 @@ the device, or read in the browser's preview.
 /books/                  EPUB, TXT and MD books; reading.pos keeps your place
 /calendar/               .ics files and .txt event lists
 /memos/                  voice memos
+/old/                    the last 5 earlier versions of each document
+/trash/                  files deleted on the web page
 /config/  /lang/         settings, passwords, translations
 ```
 
@@ -157,10 +164,11 @@ Names may use letters, digits, `.`, `_` and `-` (no spaces), at most 64 characte
 
 ## Status
 
-Every feature above has been tested on a T-Deck MAX. Version 0.1.1 fixed the voice memos (see
-[CHANGELOG.md](CHANGELOG.md)).
-- **Host tests** (`pio test -e native`) were not run for the variant's changes, and the home screen's
-  reference pictures are out of date because of the new tiles.
+Version **0.1.2**. Every feature above has been tested on a T-Deck MAX. What each version changed is in
+[CHANGELOG.md](CHANGELOG.md).
+
+- GitHub's checks build both firmware images and check the generated files, the layers and the translations.
+  Phone OS's host tests (`pio test -e native`) and simulator are not run for Inkdeck's changes yet.
 - A keyboard key waking the device from switch-off is not confirmed; the side button works.
 
 Design notes: [DEVELOPMENT_NOTES.md](DEVELOPMENT_NOTES.md). Everything still to do: [TODO.md](TODO.md).
@@ -172,6 +180,7 @@ Design notes: [DEVELOPMENT_NOTES.md](DEVELOPMENT_NOTES.md). Everything still to 
 - **[Draftling](https://github.com/clackups/draftling)** by clackups: the inspiration for Inkdeck, and the source of
   its Markdown parser and EPUB reader (MIT).
 - **[PDF.js](https://github.com/mozilla/pdf.js)** by Mozilla: the PDF preview (Apache-2.0).
+- **[QR Code generator](https://github.com/nayuki/QR-Code-generator)** by Project Nayuki: the QR codes (MIT).
 - **Espressif**: the ES8311 codec settings (Apache-2.0). **LilyGO**: the board's pin map (MIT).
 - The display fonts are Adobe's Helvetica bitmap fonts under their own permission notice: Copyright 1984-1989,
   1994 Adobe Systems Incorporated. Copyright 1988, 1994 Digital Equipment Corporation. Helvetica is a trademark of

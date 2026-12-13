@@ -2,6 +2,29 @@
 
 Each release names what changed for the people who use the device, what was removed and what is not verified. "Host-tested" means a test under `pio test -e native` or a Python or Node test; "compiled" means only built; "verified on the device" means seen on the real hardware, as the "Verified" line of the decision in [docs/decisions.md](docs/decisions.md) records it with a date. An entry says what was known at its release; what was seen on the device later is in those lines. The notes of a release are in `docs/release-<major>.<minor>.md`.
 
+## 0.1.2 - Inkdeck
+
+All verified on the device on 2026-12-12.
+
+- **Faster typing.** In the editor a full (flashing) refresh comes at most every 40 changes instead of every 10, and
+  when the writer pauses for 4 seconds (`src/ui/RefreshPolicy.h`, typing mode).
+- **Keyboard backlight.** The Light tile lights the keys with the screen (GPIO 42).
+- **Reader text size.** F steps through small, medium and large; kept in `/books/reader.cfg`. The book list and the
+  first page of a book say so.
+- **Earlier versions of documents.** The first save of a writing session, and every 10 minutes after, keeps the
+  version before it in `/old/<project>/<name>.1` … `.5`.
+- **Trash.** Deleting on the web page moves files to `/trash`; Empty trash there deletes them for good.
+- **QR codes** on the Wi-Fi screen (Q, or a tap on the words): join the hotspot, open the page. Nayuki's QR Code
+  generator (MIT).
+- **Outline.** A tap on the editor's header lists the headings; choosing one jumps there.
+- **Swipes.** Swiping scrolls every page that scrolls (a screenful in lists, five rows in the editor) and turns pages
+  in a book; the line under the status bar says so. A tap counts when the finger lifts.
+- **Welcome page** at the first start with a card (and at every start without a readable one): the card, the format,
+  the Wi-Fi tile and where the passwords are shown. Remembered in `/config/welcome.done`.
+- **Pointers to the web page** on the Wi-Fi screen and under the Write projects. The Wi-Fi screen says when there is no
+  web password, and a password changed on the web page shows on the device at once.
+- GitHub checks are Inkdeck's own now (generated files, layers, catalogs, both firmware builds).
+
 ## 0.1.1 - Inkdeck
 
 Inkdeck numbers its own releases from here on; the entries below 0.1.0 are Phone OS's, the base it is built on.

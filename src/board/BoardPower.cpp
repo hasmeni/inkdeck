@@ -47,6 +47,9 @@ bool BoardPower::setEnabled(PowerDomain domain, bool on) {
     }
     case PowerDomain::Frontlight:
       gpio_.write(pin::kFrontlight, on);
+      // Inkdeck: the keys light with the screen (GPIO 42, LED_PWM, active high), so the Light tile helps with
+      // writing in the dark; locking and switching off put both out.
+      gpio_.write(pin::kKeyboardBacklight, on);
       if (on && !frontlight_) ++switchOns_[(int)domain];
       frontlight_ = on;
       return true;

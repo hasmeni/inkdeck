@@ -51,6 +51,7 @@ public:
   void drawBitmap(int x, int y, const uint8_t* bits, int w, int h, bool black) override {
     drawn_.drawBitmap(x, y, bits, w, h, black);
   }
+  void setRefreshMode(RefreshMode mode) override { controller_.setTyping(mode == RefreshMode::Typing); }
 
 private:
   void refreshPartial() override;

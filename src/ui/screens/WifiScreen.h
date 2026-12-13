@@ -26,7 +26,10 @@ class WifiScreen : public AppScreen {
 public:
   using AppScreen::AppScreen;
 
-  void onEnter() override { rows_.resetSelection(); }
+  void onEnter() override {
+    rows_.resetSelection();
+    qr_ = false;
+  }
 
 protected:
   void draw(Display& display, const Rect& area) override;
@@ -39,8 +42,13 @@ private:
   Rect rowsArea(const Rect& area);
   std::string details();
   void activate(size_t index);
+  // Inkdeck: the QR codes (Q, or a tap on the words under the buttons): on the access point one to join it and one
+  // to open the page, on a home network the page's.
+  void drawQr(Display& display, const Rect& area);
+  Rect detailsArea(const Rect& area);
 
   OptionRows rows_;
+  bool qr_ = false;
 };
 
 }  // namespace ui

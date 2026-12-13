@@ -1,10 +1,9 @@
 name: pages
 
-# The project's web page (docs/process/site.md): the page in site/ around the click-through demo, which the
-# simulator draws on every run. Nothing generated is committed; the page is rebuilt from main.
+# Phone OS's demo page (docs/process/site.md), built by its simulator. Inkdeck: started by hand only (Actions, pages,
+# Run workflow), not on every push, because the simulator's scenes are Phone OS's and not yet Inkdeck's. Inkdeck's
+# own page is the web flasher's, https://max.mcore.one/inkdeck.html.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -57,6 +57,23 @@ void ReaderScreen::onEnter() {
   mode_ = Mode::Library;
   stale_ = true;
   problem_.clear();
+  size_ = app().library().textSize();
+}
+
+FontSize ReaderScreen::bodyFont() const {
+  return size_ <= 0 ? FontSize::Small : size_ == 1 ? FontSize::Text : FontSize::Tile;
+}
+
+FontSize ReaderScreen::headingFont() const { return size_ >= 2 ? FontSize::Large : FontSize::Tile; }
+
+// The next size, round: the chapter is laid out again for it and the page that holds the same place is shown.
+void ReaderScreen::nextSize() {
+  size_ = (size_ + 1) % Library::kSizes;
+  app().library().setTextSize(size_);
+  if (!pages_.empty()) wantOffset_ = (uint32_t)pages_[page_].offset;
+  wantLast_ = false;
+  pages_.clear();
+  pagedHeight_ = 0;
 }
 
 void ReaderScreen::onLeave() { closeBook(); }
@@ -94,7 +111,19 @@ void ReaderScreen::openBook(const std::string& name) {
   problem_.clear();
   plain_ = !endsWithNoCase(name, ".md") && !endsWithNoCase(name, ".epub");   // a .txt book: as it is
   title_ = lib.title();
-  if (loadChapter(lib.savedChapter(), lib.savedOffset())) mode_ = Mode::Page;
+  if (loadChapter(lib.savedChapter(), lib.savedOffset())) {
+    mode_ = Mode::Page;
+    sizeHint_ = true;
+  }
+}
+
+int ReaderScreen::tipHeight() const {
+  return mode_ == Mode::Library && !noCard_ && !books_.empty() ? 2 * font(FontSize::Small).lineHeight() + 6 : 0;
+}
+
+Rect ReaderScreen::listRect(const Rect& area) {
+  const int top = pageTitleHeight(area, t().get(mode_ == Mode::Contents ? "reader.contents" : "reader.title"));
+  return {area.x, area.y + top, area.w, area.h - top - tipHeight()};
 }
 
 bool ReaderScreen::loadChapter(int chapter, uint32_t offset, bool atEnd) {
@@ -173,7 +202,8 @@ void ReaderScreen::layoutLine(size_t lineStart, size_t lineEnd, bool inCode, std
   const size_t len = lineEnd - lineStart;
   Row base;
   base.start = lineStart;
-  base.height = font(FontSize::Text).lineHeight();
+  base.font = bodyFont();
+  base.height = font(bodyFont()).lineHeight();
   if (plain_) {
     if (len == 0) {
       out.push_back(base);
@@ -206,7 +236,7 @@ void ReaderScreen::layoutLine(size_t lineStart, size_t lineEnd, bool inCode, std
     return;
   }
   uint8_t lineStyle = 0;
-  if (info.type == md::MD_LINE_H1 || info.type == md::MD_LINE_H2) base.font = FontSize::Tile;
+  if (info.type == md::MD_LINE_H1 || info.type == md::MD_LINE_H2) base.font = headingFont();
   if (info.type == md::MD_LINE_H3 || info.type == md::MD_LINE_H4) lineStyle = kBold;
   base.indent = std::min(info.indentLevel, 3) * 12;
   if (info.type == md::MD_LINE_BULLET) {
@@ -319,7 +349,8 @@ void ReaderScreen::draw(Display& display, const Rect& area) {
                                     {"page", (int)page_ + 1}, {"pages", pagedHeight_ ? pages : 0}});
     const int whereWidth = text::drawRight(display, small, area.right() - kMargin, area.y, where);
     text::draw(display, small, area.x + kMargin, area.y,
-               text::ellipsize(small, title_, area.w - 2 * kMargin - whereWidth - 6));
+               text::ellipsize(small, sizeHint_ ? t().get("reader.size-hint") : title_,
+                               area.w - 2 * kMargin - whereWidth - 6));
     int y = area.y + small.lineHeight() + 2;
     display.fillRect({area.x, y, area.w, 1}, true);
     y += 3;
@@ -366,6 +397,15 @@ void ReaderScreen::draw(Display& display, const Rect& area) {
   }
 
   rebuildLibrary();
+  if (tipHeight() > 0) {
+    int ty = area.bottom() - tipHeight() + 4;
+    display.fillRect({area.x + 4, ty - 3, area.w - 8, 1}, true);
+    for (std::string_view line : text::wrap(small, t().get("reader.size-tip"), area.w - 12)) {
+      if (ty + small.lineHeight() > area.bottom()) break;
+      text::draw(display, small, area.x + 6, ty, line);
+      ty += small.lineHeight();
+    }
+  }
   int y = area.y + drawPageTitle(display, area, t().get("reader.title"));
   if (!problem_.empty()) {
     for (std::string_view line : text::wrap(small, problem_, area.w - 8)) {
@@ -383,7 +423,7 @@ void ReaderScreen::draw(Display& display, const Rect& area) {
     }
     return;
   }
-  list_.draw(display, {area.x, y, area.w, area.bottom() - y});
+  list_.draw(display, {area.x, y, area.w, area.bottom() - y - tipHeight()});
 }
 
 SoftKeys ReaderScreen::keys() {
@@ -409,11 +449,17 @@ std::vector<Rect> ReaderScreen::targets(const Rect& area) {
     rebuildLibrary();
     if (noCard_ || books_.empty()) return {};
   }
-  const int top = pageTitleHeight(area, t().get(mode_ == Mode::Contents ? "reader.contents" : "reader.title"));
-  return list_.targets({area.x, area.y + top, area.w, area.h - top});
+  return list_.targets(listRect(area));
+}
+
+// A book turns pages instead of scrolling: the line says how. The lists (library, contents) use the default.
+const char* ReaderScreen::swipeHint() {
+  if (mode_ == Mode::Page) return "hint.pages";
+  return AppScreen::swipeHint();
 }
 
 void ReaderScreen::nextPage() {
+  sizeHint_ = false;
   if (page_ + 1 < pages_.size()) {
     ++page_;
   } else if (chapter_ + 1 < app().library().chapterCount()) {
@@ -423,6 +469,7 @@ void ReaderScreen::nextPage() {
 }
 
 void ReaderScreen::previousPage() {
+  sizeHint_ = false;
   if (page_ > 0) {
     --page_;
   } else if (chapter_ > 0) {
@@ -466,11 +513,15 @@ bool ReaderScreen::onInput(const Input& input, const Rect& area) {
       previousPage();
       return true;
     }
+    // Inkdeck: F (for font) steps through the three text sizes.
+    if (input.kind == Input::Kind::Text && (input.character == 'f' || input.character == 'F')) {
+      nextSize();
+      return true;
+    }
     return input.kind == Input::Kind::Text;   // other letters do nothing on a page
   }
 
-  const int top = pageTitleHeight(area, t().get(mode_ == Mode::Contents ? "reader.contents" : "reader.title"));
-  const Rect listRect{area.x, area.y + top, area.w, area.h - top};
+  const Rect listRect = this->listRect(area);
 
   if (mode_ == Mode::Contents) {
     if (input.isKey(Key::Back)) {

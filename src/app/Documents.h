@@ -50,6 +50,14 @@ public:
   // Creates an empty document; Exists when one of that name is there.
   Result create(const std::string& project, const std::string& name);
 
+  // Inkdeck: keeps the document as it is on the card now in /old/<project>/<name>.1, the earlier ones moving on to
+  // .2 ... .5 and the oldest dropped. The editor calls it before a save (ui/screens/EditorScreen.h). The longest
+  // names (20 + 36) give exactly the 64 bytes a path may have. Missing when there is nothing on the card yet.
+  // To get a version back: in the web page's Files tab, rename it into the project folder.
+  static constexpr const char* kVersionsFolder = "/old";
+  static constexpr int kVersions = 5;
+  Result snapshot(const std::string& project, const std::string& name);
+
   // A project folder is created with its first document; until then it exists only in the list.
   static bool validProjectName(const std::string& name);
   // A document name with one of the three endings.

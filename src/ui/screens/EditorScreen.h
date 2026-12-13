@@ -34,6 +34,7 @@
 
 #include "ui/AppScreen.h"
 #include "ui/Fonts.h"
+#include "ui/ListView.h"
 
 namespace ui {
 
@@ -56,6 +57,7 @@ protected:
   SoftKeys keys() override;
   bool onInput(const Input& input, const Rect& area) override;
   std::vector<Rect> targets(const Rect& area) override;
+  const char* swipeHint() override;
 
 private:
   enum Style : uint8_t { kBold = 1, kItalic = 2, kCode = 4, kStrike = 8 };
@@ -106,6 +108,14 @@ private:
   int xOfCursor(const Row& row) const;
   size_t posAtX(const Row& row, int x) const;
 
+  // Inkdeck: the outline (a tap on the header line): the document's headings, # to ####, outside code blocks, in a
+  // list; Enter or a tap puts the cursor at the start of one and shows it at the top. Back returns to the text.
+  void openOutline();
+  void drawOutline(Display& display, const Rect& area);
+  // Inkdeck: the version of the document before this session's changes, and then one every 10 minutes of writing,
+  // go to /old/<project>/ before the save (app/Documents.h, snapshot()).
+  static constexpr uint32_t kSnapshotSeconds = 600;
+
   void scrollToCursor(int height);
   void moveVertical(int dir);
   void moveSideways(int dir);
@@ -133,6 +143,14 @@ private:
   int textWidth_ = kScreenWidth - 8;
   Rect textArea_;
   std::vector<Shown> shown_;      // the rows as they were drawn last, for taps
+  Rect headerArea_;               // the line with the document's name: a tap opens the outline
+
+  bool outline_ = false;
+  ListView outlineList_;
+  std::vector<size_t> headingStarts_;
+
+  bool snapshotTaken_ = false;    // this session's first save has kept the version before it
+  uint32_t lastSnapshotSecond_ = 0;
 };
 
 }  // namespace ui

@@ -24,7 +24,7 @@ bool reservedFolder(const std::string& name) {
   const std::string n = lower(name);
   // The device's own folders of this variant too: memos, calendars, books.
   return n == "config" || n == "lang" || n == "lost.dir" || n == "trash" || n == "trashes" || n == "memos" ||
-         n == "calendar" || n == "books";
+         n == "calendar" || n == "books" || n == "old";
 }
 
 }  // namespace
@@ -110,6 +110,24 @@ Documents::Result Documents::create(const std::string& project, const std::strin
   const Result r = absent(project, name);
   if (r != Result::Missing) return r == Result::Failed ? Result::Exists : r;
   return save(project, name, std::string_view());
+}
+
+// Inkdeck: the version on the card before it is replaced. The rotation renames from the oldest down, so a power loss
+// in the middle loses at most the oldest version; the copy itself goes through the safe write.
+Documents::Result Documents::snapshot(const std::string& project, const std::string& name) {
+  if (!store_) return Result::NoCard;
+  const std::string path = pathOf(project, name);
+  if (store_->fileSize(path) < 0) return Result::Missing;
+  std::string text;
+  if (!store_->read(path, text, kMaxDocumentBytes)) return Result::Failed;
+  const std::string dir = std::string(kVersionsFolder) + "/" + project;
+  const std::string base = dir + "/" + name + ".";
+  if (!safepath::valid((base + std::to_string(kVersions)).c_str())) return Result::BadName;
+  store_->makeDirectory(kVersionsFolder);   // false when it is there already: fine
+  store_->makeDirectory(dir);
+  store_->remove(base + std::to_string(kVersions));
+  for (int i = kVersions - 1; i >= 1; --i) store_->rename(base + std::to_string(i), base + std::to_string(i + 1));
+  return store_->write(base + "1", text) ? Result::Ok : Result::Failed;
 }
 
 // "No such file" is also what a card says that is out or fails for a moment. A document counts as missing only

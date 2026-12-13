@@ -63,6 +63,7 @@
 #include "../ui/screens/MemoScreen.h"
 #include "../ui/screens/ReaderScreen.h"
 #include "../ui/screens/AgendaScreen.h"
+#include "../ui/screens/WelcomeScreen.h"
 #include "SensorMotionSource.h"
 #include "../web/WebAssets.h"
 #include "../web/WebService.h"
@@ -177,6 +178,7 @@ private:
   ui::MemoScreen memosPage_;  // Inkdeck
   ui::ReaderScreen reader_;   // Inkdeck
   ui::AgendaScreen agendaPage_;  // Inkdeck
+  ui::WelcomeScreen welcome_;    // Inkdeck
   WebService web_;
 
   uint32_t lastFrameMs_ = 0;

@@ -1,39 +1,41 @@
 # To do
 
-Open work on this firmware, roughly in order. Details of the finished parts are in
-[DEVELOPMENT_NOTES.md](DEVELOPMENT_NOTES.md).
+Open work on Inkdeck, roughly in order. What each release changed is in [CHANGELOG.md](CHANGELOG.md); design notes
+are in [DEVELOPMENT_NOTES.md](DEVELOPMENT_NOTES.md).
 
-## Now
+## Must do
 
-- [x] **New name: Inkdeck**, with a logo on the start, switch-off and lock screens (2026-12-12).
-- [x] **GitHub repository** at `https://github.com/hasmeni/inkdeck`; links in the README, the release notes and
-      the web flasher's `inkdeck.html` point there. GitHub redirects the old addresses.
-- [ ] The project folder on the PC is still named `Draftling-PhoneOS-TDeckMax`; rename it when nothing is open in it
-      (the web flasher's `make_zip.ps1` looks for it by that name).
+- [ ] **Welcome page once per device, not per card.** Remember that it was read in the device's own flash (ESP32
+      NVS, a capability of its own behind `src/hal/`, since screens may not touch the hardware), so a new or freshly
+      formatted card does not bring it back. Keep the card marker `/config/welcome.done` as well, so it still works
+      on a device whose flash was erased. Still show it at every start **without a readable card**, beginning with
+      the card advice. A full erase of the flash (the web flasher's "erase first") brings it back once: say so in the
+      notes.
 
-## Fixes
+## Fixes and loose ends
 
-- [x] **Voice memos** work (0.1.1, verified 2026-12-12): the two I2S data pins were swapped in
-      `device/Esp32Audio.h`; LilyGO's macros are named the wrong way round.
 - [ ] **Confirm a keyboard key wakes the device** from switch-off (the side button works).
 - [ ] **SD card inserted while running** is not noticed: the card is only looked for at start-up.
-- [ ] **Wi-Fi screen without a web password** should say why ("no card") instead of leaving the line out.
-- [ ] **Host tests** (`pio test -e native`) not run for the variant's changes; the home screen's reference
-      pictures are out of date because of the new tiles.
-- [ ] **GitHub Actions**: Phone OS's tests in `.github/` fail on the changed screens. Trim to a device build check.
+- [ ] **Host tests** (`pio test -e native`) and the simulator scenarios are not run for Inkdeck's changes; the home
+      screen's reference pictures are out of date because of the new tiles. Bring them up to date, then put them back
+      into `.github/workflows/ci.yml` (and `pages.yml` back on push).
+- [ ] The project folder on the PC is still named `Draftling-PhoneOS-TDeckMax`; rename it when nothing is open in it
+      (the web flasher's `make_zip.ps1` looks for it by that name).
+- [ ] One version setting for the release script, the web flasher's manifests and its pages.
 
 ## Writing
 
 - [ ] Word count and a daily goal in the editor header, with a streak.
-- [ ] Snapshots: keep the last 5 versions of a document before each save.
-- [ ] Trash folder: deleting moves files to `/trash` instead of erasing them.
 - [ ] Journal: one key opens today's entry.
 - [ ] Templates for new documents from `/templates`.
 - [ ] Search across all documents.
 - [ ] Undo; rename and delete documents on the device.
-- [ ] Focus mode; a writing timer.
-- [ ] Faster typing refresh: a refresh policy of its own for the editor.
+- [ ] Task lists: `- [ ]` checkboxes, a Tasks tile, dated tasks in the Agenda.
+- [ ] Wiki links `[[note]]` and `#tags`.
+- [ ] Quick capture into `/inbox.md`; text shortcuts (`;date`, own abbreviations).
+- [ ] Typewriter mode; focus mode; a writing timer.
 - [ ] Warning when the device and the web page edit the same document.
+- [ ] Document stats; export as HTML, one Markdown file or EPUB from the web page; spell check from a word list.
 - [ ] Fountain formatting; Git sync (from Draftling).
 
 ## Reading
@@ -45,50 +47,48 @@ Open work on this firmware, roughly in order. Details of the finished parts are 
       `/books` (and offers a download). About 20 KB of page code, no firmware change. Limits: scanned PDFs have no
       text; two-column layouts, tables and footnotes come out rough; pictures left out at first.
 - [ ] Later: page pictures of a PDF for scans and diagrams (a page-picture book and a viewer on the device).
-- [ ] Bookmarks and highlights, saved as Markdown.
+- [ ] Line spacing and margins in the reader; pictures in books.
+- [ ] Bookmarks and highlights, saved as Markdown; reading stats.
+- [ ] Read later (save a web article to `/books` from the web page); an offline dictionary (check CrossPoint's licence
+      first); OPDS book downloads (Calibre); flashcards with spaced repetition.
 
 ## Device
 
 - [ ] Wi-Fi setup screen on the device: scan, pick a network, type the password.
-- [ ] Weather (Open-Meteo) next to the agenda.
+- [ ] Weather (Open-Meteo) next to the agenda; today's agenda on the sleep screen (under the logo; it shows the day
+      the device went to sleep); agenda alerts (vibrate before an event); calendar sync from `.ics` links.
+- [ ] PIN lock; an encrypted private folder; a sleep timer setting; an inverted (night) screen; a keyboard help page.
+- [ ] A Bluetooth keyboard; USB drive mode for the SD card.
 
 ## Web page and sharing
 
-- [ ] Download a whole project as a ZIP.
-- [ ] WebDAV, to open the card as a network drive.
-- [ ] Send a note as SMS through the modem.
+- [ ] Drag-and-drop upload; a live copy of the device's screen; search across all documents.
+- [ ] Download a whole project as a ZIP; WebDAV; a backup to a NAS; send a document by email; a note as SMS.
 
-## More ideas (2026-12-12, not chosen yet)
+## Web flasher (max.mcore.one)
 
-Top picks: QR code on the Wi-Fi screen, task lists linked to the agenda, outline jump, reader font size, PIN lock.
+- [ ] SEO: a description, canonical address and link-preview tags on each page, `robots.txt`, `sitemap.xml`, a
+      favicon and a preview image, structured data, a 301 from `draftling.html` in `nginx.conf`.
 
-- [ ] Writing: outline jump (list a document's headings), typewriter mode, task lists (`- [ ]` checkboxes, a Tasks
-      tile, dated tasks in the Agenda), wiki links `[[note]]` and `#tags`, quick note from the lock screen, document
-      stats, export as HTML / one Markdown file / EPUB from the web page, spell check from a word list on the card.
-- [ ] Reading: reader font size and line spacing, read later (save a web article to `/books` from the web page),
-      dictionary lookup, reading stats.
-- [ ] Device and privacy: QR code on the Wi-Fi screen, PIN lock, an encrypted private folder, a sleep timer setting,
-      an inverted (night) screen, a keyboard help page.
-- [ ] Web page: drag-and-drop upload, a live copy of the device's screen, search across all documents.
-- [ ] Sharing and backup: back up documents to a WebDAV folder (Nextcloud, NAS) on Wi-Fi, send a document by email.
+## Bigger projects
 
-## Releases
+- [ ] Audiobooks and dictation; small e-ink games (not InkBoy, whose fast refresh may harm the panel); LoRa notes
+      (decision D-1).
 
-- [ ] GitHub release v0.1.1 with the images from `release/` (`scripts\make_release.ps1 -Version 0.1.1`).
-- [ ] Web flasher: `make_zip.ps1` (default 0.1.1) and redeploy.
-- [ ] One version setting for the release script, the web flasher's manifest and its pages.
+## Not to do
 
-## Rename checklist
+- Updates over Wi-Fi (D-18: the page is unencrypted; an update file on the card is the safer way).
+- SMS features beyond the phone tiles (the modem lacks the main US bands).
 
-Where the product name appears today:
+## Done in 0.1.2 (verified on the device, 2026-12-12)
 
-- Start picture: `kProjectName` / `kBrandLine` in `device/main.cpp`
-- Web page title (`web.title` in `lang/web/*.toml`, `FALLBACK` in `scripts/gen_web.py`)
-- Hotspot name `draftling` (`config/schema.toml`), hostname and mDNS `draftling.local` (`device/Esp32WifiRadio.h`)
-  and the strings that mention it
-- `README.md`, `docs/FEATURES.md`, `DEVELOPMENT_NOTES.md`, `docs/RELEASE_NOTES_TEMPLATE.md`
-- Release file names in `scripts/make_release.ps1`
-- GitHub repository name (GitHub redirects the old address)
-- Web flasher: `draftling.html`, `manifest-draftling.json`, `flash.html`, `index.html`, `wiki.html`, `make_zip.ps1`,
-  and the URL `max.mcore.one/draftling.html`
-- Credits stay: "inspired by Draftling", with links to Draftling and Phone OS
+- [x] Fewer full refreshes while typing; keyboard backlight with the Light tile; reader text size (F).
+- [x] Earlier versions in `/old`; trash on the web page; QR codes on the Wi-Fi screen; outline in the editor.
+- [x] Swipes, and the hints for them; the F hint; pointers to the web page; the welcome page; "no web password yet";
+      a changed password shown at once.
+- [x] GitHub checks are Inkdeck's own.
+
+## Done earlier
+
+- [x] 0.1.1: voice memos (the two I2S data pins were swapped; LilyGO's macros are named the wrong way round).
+- [x] 0.1.0: the name Inkdeck and its logo; the repository at `https://github.com/hasmeni/inkdeck`.

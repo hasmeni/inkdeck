@@ -88,6 +88,7 @@ Runtime::Runtime(const Capabilities& capabilities, i18n::Translator& translator,
       memosPage_(ui::ScreenContext{core_, translator, stack_, session_}),
       reader_(ui::ScreenContext{core_, translator, stack_, session_}),
       agendaPage_(ui::ScreenContext{core_, translator, stack_, session_}),
+      welcome_(ui::ScreenContext{core_, translator, stack_, session_}),
       web_(capabilities.tcp, capabilities.store, capabilities.assets, core_, translator),
       lastFrameMs_(nowMs) {
   core_.setFirmware(capabilities.firmware);
@@ -131,6 +132,7 @@ Runtime::Runtime(const Capabilities& capabilities, i18n::Translator& translator,
   stack_.add(ui::screen::kMemos, memosPage_);
   stack_.add(ui::screen::kReader, reader_);
   stack_.add(ui::screen::kAgenda, agendaPage_);
+  stack_.add(ui::screen::kWelcome, welcome_);
   stack_.setLockScreen(ui::screen::kLock);
   stack_.setAutoLockSeconds(kAutoLockSeconds);
   // The three keys under the screen act the same on every screen, like the home key of a phone.
@@ -139,6 +141,8 @@ Runtime::Runtime(const Capabilities& capabilities, i18n::Translator& translator,
   stack_.setHardwareKey(ui::Key::Compose, [](ui::Navigation& nav) { nav.open(ui::screen::kRecipient); });
   stack_.begin(nowMs / 1000);
   ensureWebPassword();
+  // Inkdeck: the first start (or one without a readable card) opens the welcome page over the home screen.
+  if (!core_.welcomeSeen()) stack_.open(ui::screen::kWelcome);
 }
 
 void Runtime::ensureWebPassword() {
@@ -245,6 +249,8 @@ bool Runtime::setLanguage(const std::string& code) {
 
 void Runtime::render() {
   caps_.display.beginFrame();
+  // Inkdeck: every frame is Normal unless the screen it shows says otherwise while drawing (the editor: Typing).
+  caps_.display.setRefreshMode(ui::Display::RefreshMode::Normal);
   stack_.render(caps_.display);
   caps_.display.endFrame();
   frameDue_ = false;

@@ -40,6 +40,9 @@ public:
   // changed or not. Frames after it are compared with that frame as before.
   void invalidate();
 
+  // Inkdeck: the next present() is for a frame of a screen where someone types (RefreshPolicy.h).
+  void setTyping(bool typing) { policy_.setTyping(typing); }
+
   const Stats& stats() const { return stats_; }
   const FrameTracker& tracker() const { return tracker_; }
 

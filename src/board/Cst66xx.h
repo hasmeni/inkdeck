@@ -85,8 +85,12 @@ private:
   uint16_t resY_ = 0;
 };
 
-// Turns reports into what the interface understands: one touch per contact, at the moment the finger
-// lands, and one hardware key per press.
+// Turns reports into what the interface understands: one touch per contact and one hardware key per press.
+//
+// Inkdeck: a contact is judged when the finger **lifts**, so that it can be a swipe. A finger that moved less than
+// kSwipeMin pixels from where it landed is a tap, at the place it landed. One that moved further is a swipe, a
+// Key with Input::swipe set: Down for a finger moving up or left (the page moves on), Up for one moving down or
+// right, by the axis it moved most along.
 //
 // A key is reported only with a correct checksum and only on the way down. An invented key press jumps
 // to another screen, a swallowed one costs a second press, so keys are strict; the finger is not (a
@@ -96,9 +100,13 @@ public:
   bool decode(const cst66xx::Report& report, ui::Input& out);
   void reset();
 
+  static constexpr int kSwipeMin = 30;
+
 private:
   bool fingerDown_ = false;
   bool keyDown_[cst66xx::kKeyCount] = {};
+  int startX_ = 0, startY_ = 0;   // where the finger landed
+  int lastX_ = 0, lastY_ = 0;     // where it was last seen
 };
 
 }  // namespace board

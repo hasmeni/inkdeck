@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "ui/MdParser.h"
+#include "ui/PageTitle.h"
 #include "ui/Text.h"
 
 namespace ui {
@@ -86,6 +87,8 @@ void EditorScreen::load() {
   topLine_ = 0;
   topRow_ = 0;
   shown_.clear();
+  outline_ = false;
+  snapshotTaken_ = false;
   plain_ = !endsWithNoCase(name_, ".md");
   loaded_ = true;
   ++version_;
@@ -110,6 +113,14 @@ void EditorScreen::load() {
 
 bool EditorScreen::save() {
   if (!loaded_ || !problemKey_.empty()) return false;
+  // Inkdeck: keep the version on the card before it is replaced, at the first save of the session and then every
+  // ten minutes. A snapshot that fails (a name too long for /old) does not stop the save.
+  const uint32_t now = state().uptimeSeconds;
+  if (!snapshotTaken_ || now - lastSnapshotSecond_ >= kSnapshotSeconds) {
+    app().documents().snapshot(project_, name_);
+    snapshotTaken_ = true;
+    lastSnapshotSecond_ = now;
+  }
   saveFailed_ = app().documents().save(project_, name_, text_) != Documents::Result::Ok;
   if (!saveFailed_) dirty_ = false;
   else lastEditSecond_ = state().uptimeSeconds;   // the autosave tries again in three seconds, not every frame
@@ -535,7 +546,60 @@ void EditorScreen::drawRow(Display& display, const Row& row, int x0, int y, int 
   }
 }
 
+void EditorScreen::openOutline() {
+  headingStarts_.clear();
+  std::vector<ListItem> items;
+  bool inCode = false;
+  size_t ls = 0;
+  while (ls <= text_.size()) {
+    const size_t le = lineEndOf(ls);
+    if (!plain_) {
+      if (fenceLine(ls)) {
+        inCode = !inCode;
+      } else if (!inCode && le > ls && text_[ls] == '#') {
+        size_t level = 0;
+        while (ls + level < le && text_[ls + level] == '#') ++level;
+        if (level <= 4 && ls + level < le && text_[ls + level] == ' ') {
+          std::string title = text_.substr(ls + level + 1, le - ls - level - 1);
+          if (!title.empty()) {
+            items.push_back({std::string((level - 1) * 2, ' ') + title, true});
+            headingStarts_.push_back(ls);
+          }
+        }
+      }
+    }
+    if (le >= text_.size()) break;
+    ls = le + 1;
+  }
+  outlineList_.setItems(std::move(items));
+  // The heading the cursor is under is the one in focus.
+  for (size_t i = 0; i < headingStarts_.size(); ++i)
+    if (headingStarts_[i] <= cursor_) outlineList_.select(i);
+  outline_ = true;
+}
+
+void EditorScreen::drawOutline(Display& display, const Rect& area) {
+  const int top = area.y + drawPageTitle(display, area, t().get("editor.outline"));
+  const Rect listRect{area.x, top, area.w, area.bottom() - top};
+  if (headingStarts_.empty()) {
+    const Font& body = font(FontSize::Text);
+    int y = listRect.y + 8;
+    for (std::string_view line : text::wrap(body, t().get("editor.no-headings"), area.w - 16)) {
+      text::draw(display, body, area.x + 8, y, line);
+      y += body.lineHeight();
+    }
+    return;
+  }
+  outlineList_.draw(display, listRect);
+}
+
 void EditorScreen::draw(Display& display, const Rect& area) {
+  if (outline_) {
+    drawOutline(display, area);
+    return;
+  }
+  // Inkdeck: fewer full refreshes while typing; the ghosts are cleared when the writer pauses (ui/RefreshPolicy.h).
+  display.setRefreshMode(Display::RefreshMode::Typing);
   // Three seconds after the last change the document goes to the card.
   if (dirty_ && problemKey_.empty() && state().uptimeSeconds - lastEditSecond_ >= kAutosaveSeconds) save();
 
@@ -547,6 +611,7 @@ void EditorScreen::draw(Display& display, const Rect& area) {
   text::draw(display, small, area.x + kMargin, area.y,
              text::ellipsize(small, where, area.w - 2 * kMargin - rightWidth - (rightWidth ? 6 : 0)));
   int y = area.y + small.lineHeight() + kHeaderGap;
+  headerArea_ = {area.x, area.y, area.w, y - area.y};
   display.fillRect({area.x, y, area.w, 1}, true);
   y += 1 + kHeaderGap;
   textArea_ = {area.x, y, area.w, area.bottom() - y};
@@ -593,20 +658,60 @@ void EditorScreen::draw(Display& display, const Rect& area) {
 
 SoftKeys EditorScreen::keys() {
   SoftKeys keys;
+  if (outline_) {
+    keys.back = t().get("key.back");
+    if (!headingStarts_.empty()) keys.action = t().get("key.open");
+    keys.scroll = outlineList_.count() > 1;
+    return keys;
+  }
   keys.back = t().get("key.close");
   if (problemKey_.empty()) keys.action = t().get("key.save");
   return keys;
 }
 
 std::vector<Rect> EditorScreen::targets(const Rect& area) {
-  (void)area;
+  if (outline_) {
+    if (headingStarts_.empty()) return {};
+    const int top = pageTitleHeight(area, t().get("editor.outline"));
+    return outlineList_.targets({area.x, area.y + top, area.w, area.h - top});
+  }
   if (!problemKey_.empty() || textArea_.empty()) return {};
-  return {textArea_};
+  return {headerArea_, textArea_};
+}
+
+// The editor has no scroll arrows (the keys move the cursor), so it says itself when the text is longer than the page.
+const char* EditorScreen::swipeHint() {
+  if (outline_) return outlineList_.count() > 1 ? "hint.swipe" : nullptr;
+  if (!problemKey_.empty() || shown_.empty()) return nullptr;
+  const bool more = topLine_ > 0 || topRow_ > 0 || shown_.back().row.end < text_.size();
+  return more ? "hint.swipe" : nullptr;
 }
 
 bool EditorScreen::onInput(const Input& input, const Rect& area) {
+  if (outline_) {
+    if (input.isKey(Key::Back)) {
+      outline_ = false;
+      return true;
+    }
+    if (headingStarts_.empty()) return input.kind == Input::Kind::Text;
+    const int top = pageTitleHeight(area, t().get("editor.outline"));
+    bool chosen = false;
+    const bool used = outlineList_.handle(input, {area.x, area.y + top, area.w, area.h - top}, &chosen);
+    if (chosen && outlineList_.selected() < headingStarts_.size()) {
+      cursor_ = headingStarts_[outlineList_.selected()];
+      topLine_ = cursor_;
+      topRow_ = 0;
+      stickyX_ = -1;
+      outline_ = false;
+    }
+    return used || input.kind == Input::Kind::Text;
+  }
   if (input.kind == Input::Kind::Touch) {
     if (!problemKey_.empty()) return false;
+    if (headerArea_.contains(input.x, input.y)) {
+      openOutline();
+      return true;
+    }
     for (const Shown& s : shown_) {
       if (input.y >= s.y && input.y < s.y + s.row.height) {
         cursor_ = posAtX(s.row, input.x - (area.x + kMargin + s.row.indent));
@@ -640,8 +745,13 @@ bool EditorScreen::onInput(const Input& input, const Rect& area) {
   switch (input.key) {
     case Key::Back: backspace(); return true;
     case Key::Select: newline(); return true;
-    case Key::Up: moveVertical(-1); return true;
-    case Key::Down: moveVertical(1); return true;
+    // Inkdeck: a swipe moves the cursor, and with it the view, five rows; a key one.
+    case Key::Up:
+      for (int i = 0; i < (input.swipe ? 5 : 1); ++i) moveVertical(-1);
+      return true;
+    case Key::Down:
+      for (int i = 0; i < (input.swipe ? 5 : 1); ++i) moveVertical(1);
+      return true;
     case Key::Left: moveSideways(-1); return true;
     case Key::Right: moveSideways(1); return true;
     default: return false;

@@ -37,6 +37,7 @@ protected:
   SoftKeys keys() override;
   bool onInput(const Input& input, const Rect& area) override;
   std::vector<Rect> targets(const Rect& area) override;
+  const char* swipeHint() override;
 
 private:
   struct Cell {
@@ -72,6 +73,11 @@ private:
   void previousPage();
   void closeBook();
   std::string translate(const std::string& why);
+  // Inkdeck: the text size (app/Library.h). Small: body in the small font; medium: the usual text font; large: the
+  // tiles' font for the body and the large font for headings 1 and 2.
+  FontSize bodyFont() const;
+  FontSize headingFont() const;
+  void nextSize();
 
   Mode mode_ = Mode::Library;
   std::vector<BookEntry> books_;
@@ -91,6 +97,12 @@ private:
   bool wantLast_ = false;            // ... or the last page (a step back from the next chapter)
   int textWidth_ = kScreenWidth - 8;
   Rect pageArea_;
+  int size_ = 1;
+  // Inkdeck: "F: text size" in the header of the first page after a book is opened (until a page is turned), and a
+  // line under the library that says the same.
+  bool sizeHint_ = false;
+  int tipHeight() const;
+  Rect listRect(const Rect& area);
 };
 
 }  // namespace ui

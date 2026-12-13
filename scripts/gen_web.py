@@ -93,6 +93,9 @@ WEB_KEYS = [
     "web.files.downloading",
     "web.files.too-long",
     "web.files.preview",
+    "web.files.confirm-trash",
+    "web.files.empty-trash",
+    "web.files.confirm-empty-trash",
     "web.preview.close",
     "web.preview.loading",
     "web.preview.viewer",
@@ -1094,7 +1097,9 @@ function fileRow(dir, e) {{
     var delBtn = document.createElement('button'); delBtn.className = 'action-btn btn-del';
     delBtn.textContent = t('web.files.delete');
     delBtn.addEventListener('click', function() {{
-      if (!confirm(t('web.files.confirm-delete'))) return;
+      // Inkdeck: outside /trash a file goes to the trash (src/web/WebApi.cpp); in it, and logs and /config, for good.
+      var permanent = isTrash(dir) || /\\.log$/i.test(e.name) || dir.toLowerCase().indexOf('/config') === 0;
+      if (!confirm(t(permanent ? 'web.files.confirm-delete' : 'web.files.confirm-trash'))) return;
       filesError('');
       api('DELETE', '/api/file?path=' + encodeURIComponent(path), {{}}).then(filesOk)
         .then(function() {{ loadFiles(); }}).catch(filesFailed);
@@ -1207,8 +1212,25 @@ function macLeftover(e) {{ return (!e.dir && e.name.indexOf('._') === 0) || (e.d
 // Files of 3.2 that 4.0 neither reads nor writes (docs/upgrading.md); they may be deleted.
 var UNUSED_32 = ['firmware.txt'];
 
+// Inkdeck: the trash folder, and emptying it: every file in it deleted for good, one after the other.
+function isTrash(dir) {{ return dir.toLowerCase() === '/trash'; }}
+function emptyTrash() {{
+  if (!confirm(t('web.files.confirm-empty-trash'))) return;
+  filesError('');
+  api('GET', '/api/files?path=/trash').then(filesOk).then(function(r) {{ return r.json(); }}).then(function(d) {{
+    return (d.entries || []).filter(function(e) {{ return !e.dir; }}).reduce(function(p, e) {{
+      return p.then(function() {{
+        return api('DELETE', '/api/file?path=' + encodeURIComponent('/trash/' + e.name) + '&forever=1', {{}}).then(filesOk);
+      }});
+    }}, Promise.resolve());
+  }}).then(function() {{ loadFiles(); }}).catch(filesFailed);
+}}
+
 function loadFiles(dir) {{
   if (typeof dir === 'string') filesDir = dir;
+  var emptyBtn = document.getElementById('files-empty-trash');
+  emptyBtn.hidden = !isTrash(filesDir);
+  emptyBtn.onclick = emptyTrash;
   var showHidden = document.getElementById('files-show-hidden').checked;
   var shown = filesDir;
   var tbody = document.getElementById('files-tbody');
@@ -1258,7 +1280,7 @@ function removeMacLeftovers() {{
   }}
   walk('/', 0).then(function() {{
     return files.reduce(function(p, path) {{
-      return p.then(function() {{ return api('DELETE', '/api/file?path=' + encodeURIComponent(path), {{}}).then(filesOk); }});
+      return p.then(function() {{ return api('DELETE', '/api/file?path=' + encodeURIComponent(path) + '&forever=1', {{}}).then(filesOk); }});
     }}, Promise.resolve());
   }}).then(function() {{
     var said = t('web.files.removed-mac').replace('{{n}}', files.length);
@@ -1292,7 +1314,7 @@ function showEditor(path, text) {{
 // larger one goes in pieces to name.up and is then put in place with rename?replace=1, so the old text stays
 // whole on the card until the new one is complete. Saved three seconds after the last key and with the button.
 var W = {{ project: '', doc: '', dirty: false, saving: false, again: false, timer: null, preview: false }};
-var RESERVED_DIRS = ['config', 'lang', 'memos', 'calendar', 'books', 'lost.dir', 'trash', 'trashes'];
+var RESERVED_DIRS = ['config', 'lang', 'memos', 'calendar', 'books', 'lost.dir', 'trash', 'trashes', 'old'];
 function wStatus(key) {{ document.getElementById('w-status').textContent = key ? t(key) : ''; }}
 function wError(msg) {{
   var el = document.getElementById('w-error');
@@ -1863,6 +1885,7 @@ function init(state) {{
         '          <input type="file" id="files-upload-input" multiple>',
         "        </label>",
         '        <button id="files-new-folder" class="btn-secondary action-btn" data-t="web.files.new-folder"></button>',
+        '        <button id="files-empty-trash" class="btn-secondary action-btn" data-t="web.files.empty-trash" hidden></button>',
         "      </div>",
         '      <div id="file-editor" hidden style="margin-top:1rem">',
         '        <textarea id="file-editor-text" class="field" style="width:100%"></textarea>',

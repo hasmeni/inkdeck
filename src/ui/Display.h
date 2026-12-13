@@ -49,6 +49,12 @@ public:
   // in the most significant bit. **Only the set bits are drawn**, in the given colour;
   // the clear bits leave the background as it is, so glyphs can be drawn on anything.
   virtual void drawBitmap(int x, int y, const uint8_t* bits, int w, int h, bool black) = 0;
+
+  // Inkdeck: how this frame should be refreshed, for a driver that refreshes. Every frame starts Normal (the runtime
+  // sets it before drawing); a screen where someone types sets Typing while it draws, so the driver flashes the
+  // panel less often (ui/RefreshPolicy.h). A display that does not refresh ignores it.
+  enum class RefreshMode : uint8_t { Normal, Typing };
+  virtual void setRefreshMode(RefreshMode mode) { (void)mode; }
 };
 
 }  // namespace ui

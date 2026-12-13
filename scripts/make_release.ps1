@@ -31,8 +31,9 @@ function Run($exe, [string[]]$arguments) {
 }
 
 Step "generated files and checks"
-foreach ($s in "import_epub", "import_pdfjs", "add_format_strings", "add_memo_strings", "add_web_strings",
-               "add_reader_strings", "add_agenda_strings", "add_preview_strings", "gen_config", "gen_web",
+foreach ($s in "import_epub", "import_pdfjs", "import_qrcodegen", "add_format_strings", "add_memo_strings",
+               "add_web_strings", "add_reader_strings", "add_agenda_strings", "add_preview_strings",
+               "add_round2_strings", "gen_config", "gen_web",
                "gen_device_assets", "check_layers", "check_i18n") {
   Run "python" @("scripts\$s.py")
 }
@@ -86,7 +87,19 @@ $sums | Set-Content -Encoding ascii (Join-Path $out "SHA256SUMS.txt")
 
 $template = Join-Path $root "docs\RELEASE_NOTES_TEMPLATE.md"
 if (Test-Path $template) {
-  (Get-Content -Raw -Encoding utf8 $template).Replace("{version}", $Version).Replace("{name}", $name) |
+  # What's new: the CHANGELOG's section "## <version> - Inkdeck", up to the next "## ".
+  $changes = "See CHANGELOG.md."
+  $log = Get-Content -Encoding utf8 (Join-Path $root "CHANGELOG.md")
+  $start = -1
+  for ($i = 0; $i -lt $log.Count; $i++) { if ($log[$i] -match ("^## " + [regex]::Escape($Version) + "\b")) { $start = $i; break } }
+  if ($start -ge 0) {
+    $section = @()
+    for ($i = $start + 1; $i -lt $log.Count -and $log[$i] -notmatch '^## '; $i++) { $section += $log[$i] }
+    $changes = ($section -join "`n").Trim()
+  } else {
+    Write-Host "  CHANGELOG.md has no section for $Version; the notes say 'See CHANGELOG.md.'" -ForegroundColor Yellow
+  }
+  (Get-Content -Raw -Encoding utf8 $template).Replace("{version}", $Version).Replace("{name}", $name).Replace("{changes}", $changes) |
     Set-Content -Encoding utf8 (Join-Path $out "RELEASE_NOTES.md")
 }
 

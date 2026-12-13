@@ -15,6 +15,8 @@ python scripts\import_epub.py *>> $part
 python scripts\import_pdfjs.py *>> $part
 "exit=$LASTEXITCODE" | Add-Content $part
 python scripts\add_preview_strings.py *>> $part
+python scripts\import_qrcodegen.py *>> $part
+python scripts\add_round2_strings.py *>> $part
 "=== strings" | Add-Content $part
 python scripts\add_format_strings.py *>> $part
 python scripts\add_memo_strings.py *>> $part

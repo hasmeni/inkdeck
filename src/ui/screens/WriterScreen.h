@@ -48,6 +48,7 @@ protected:
 private:
   void rebuild();
   Rect listArea(const Rect& area);
+  int tipHeight() const;   // Inkdeck: the web page's tip under the projects
   std::string title();
   void choose(size_t row);
   void confirmName();

@@ -21,6 +21,8 @@ bool powerUp(Xl9555& expander, Gpio& gpio, Delay& delay) {
 
   gpio.setMode(pin::kFrontlight, Gpio::Mode::Output);
   gpio.write(pin::kFrontlight, false);
+  gpio.setMode(pin::kKeyboardBacklight, Gpio::Mode::Output);   // Inkdeck: the keyboard's light, off at start
+  gpio.write(pin::kKeyboardBacklight, false);
 
   bool resets = false;
   if (expanderUp) {

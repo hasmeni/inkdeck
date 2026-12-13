@@ -1,8 +1,10 @@
 #include "WebApi.h"
 
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <set>
+#include <string>
 
 #include "../app/SafePath.h"
 #include "../app/Toml.h"
@@ -499,6 +501,12 @@ bool WebApi::commit(const char* path, const char* data, size_t len,
   char line[128];
   snprintf(line, sizeof(line), "WEB: %s written (%u bytes)", path, (unsigned)len);
   app_.log(line);
+  // Inkdeck: a new web password is what the device's Wi-Fi screen shows from now on, not after the next login.
+  if (safepath::sameFile(path, kSecretsPath)) {
+    char password[kMaxWebPassword + 1];
+    app_.setWebPassword(webPassword(password, sizeof(password)) ? password : "");
+    std::fill(password, password + sizeof(password), '\0');
+  }
   ok(res, warnings.c_str());
   return true;
 }
@@ -711,6 +719,33 @@ void WebApi::deleteFile(const http::Request& req, http::Response& res) {
   if (safepath::sameFile(path, kSecretsPath))
     return jsonError(res, 403, "secrets.toml holds the web password and cannot be deleted here");
   if (store_.fileSize(path) < 0) return jsonError(res, 404, "File not found");
+
+  // Inkdeck: a file deleted from the page goes to /trash, where deleting it again removes it for good. Removed at
+  // once: what is already in /trash, logs, files of /config, and a delete the page asks to be final (forever=1:
+  // emptying the trash, the Mac leftovers). A name the trash has already gets "-2", "-3" ... before its ending.
+  char forever[4] = "";
+  queryValue(req.query, "forever", forever, sizeof(forever));
+  bool inTrash = strlen(path) > 7;
+  for (size_t i = 0; inTrash && i < 7; ++i) inTrash = std::tolower((unsigned char)path[i]) == "/trash/"[i];
+  const bool removeNow = inTrash || strcmp(forever, "1") == 0 || safepath::endsWith(path, ".log") ||
+                         safepath::inConfigDir(path);
+  if (!removeNow) {
+    const char* slash = strrchr(path, '/');
+    const std::string base = slash ? slash + 1 : path;
+    const size_t dot = base.rfind('.');
+    const std::string stem = dot == std::string::npos || dot == 0 ? base : base.substr(0, dot);
+    const std::string ext = dot == std::string::npos || dot == 0 ? std::string() : base.substr(dot);
+    store_.makeDirectory("/trash");   // false when it is there already
+    std::string target = "/trash/" + base;
+    for (int n = 2; store_.fileSize(target) >= 0 && n < 100; ++n) target = "/trash/" + stem + "-" + std::to_string(n) + ext;
+    if (!safepath::valid(target.c_str()) || store_.fileSize(target) >= 0 || !store_.rename(path, target))
+      return jsonError(res, 500, "Could not move the file to the trash");
+    char moved[160];
+    snprintf(moved, sizeof(moved), "WEB: file %s moved to %s", path, target.c_str());
+    app_.log(moved);
+    ok(res);
+    return;
+  }
   if (!store_.remove(path)) return jsonError(res, 500, "Delete failed");
 
   char line[128];

@@ -123,15 +123,31 @@ bool TouchDecoder::decode(const cst66xx::Report& r, ui::Input& out) {
     return true;  // a key is no touch of the screen
   }
   const bool down = r.hasPosition && r.down;
-  const bool landed = down && !fingerDown_;
-  fingerDown_ = down;
-  if (!landed) return false;
-  int x = r.x, y = r.y;
-  if (x < 0) x = 0;
-  if (x >= ui::kScreenWidth) x = ui::kScreenWidth - 1;
-  if (y < 0) y = 0;
-  if (y >= ui::kScreenHeight) y = ui::kScreenHeight - 1;
-  out = ui::Input::touch(x, y);
+  if (down) {
+    int x = r.x, y = r.y;
+    if (x < 0) x = 0;
+    if (x >= ui::kScreenWidth) x = ui::kScreenWidth - 1;
+    if (y < 0) y = 0;
+    if (y >= ui::kScreenHeight) y = ui::kScreenHeight - 1;
+    if (!fingerDown_) {
+      startX_ = x;
+      startY_ = y;
+    }
+    lastX_ = x;
+    lastY_ = y;
+    fingerDown_ = true;
+    return false;   // judged when it lifts
+  }
+  if (!fingerDown_) return false;
+  fingerDown_ = false;
+  const int dx = lastX_ - startX_, dy = lastY_ - startY_;
+  const int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+  if (ax < kSwipeMin && ay < kSwipeMin) {
+    out = ui::Input::touch(startX_, startY_);
+    return true;
+  }
+  const bool onward = ay >= ax ? dy < 0 : dx < 0;
+  out = ui::Input::swiped(onward ? ui::Key::Down : ui::Key::Up);
   return true;
 }
 

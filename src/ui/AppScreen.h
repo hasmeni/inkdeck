@@ -70,6 +70,10 @@ protected:
     (void)area;
     return {};
   }
+  // Inkdeck: the catalog key of the hint in the notice line while there is no notice, or null for none. By default
+  // "swipe to scroll" whenever the soft keys show the scroll arrows; a screen that scrolls or turns pages without
+  // them (the editor, a book) says so itself. Called after draw() and keys().
+  virtual const char* swipeHint();
 
   const ScreenContext& context() const { return context_; }
   AppCore& app() { return context_.app; }

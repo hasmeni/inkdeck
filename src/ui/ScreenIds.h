@@ -36,6 +36,7 @@ enum : ScreenId {
   kMemos,    // Inkdeck: voice memos
   kReader,   // Inkdeck: books
   kAgenda,   // Inkdeck: the calendars on the card
+  kWelcome,  // Inkdeck: the page of the first start
   kCount  // not a screen: the number of names
 };
 

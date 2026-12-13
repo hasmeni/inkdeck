@@ -47,13 +47,15 @@ std::vector<Rect> ListView::targets(const Rect& area) const {
 bool ListView::handle(const Input& input, const Rect& area, bool* chosen) {
   *chosen = false;
   if (items_.empty()) return false;
+  // Inkdeck: a swipe moves a screenful (less one row, so the last row seen stays in view); a key moves one row.
+  const size_t step = input.swipe ? std::max<size_t>(1, visibleRows(area) - 1) : 1;
   if (input.isKey(Key::Up)) {
-    if (selected_ > 0) --selected_;
+    selected_ = selected_ > step ? selected_ - step : 0;
     scrollToSelection(area);
     return true;
   }
   if (input.isKey(Key::Down)) {
-    if (selected_ + 1 < items_.size()) ++selected_;
+    selected_ = std::min(items_.size() - 1, selected_ + step);
     scrollToSelection(area);
     return true;
   }

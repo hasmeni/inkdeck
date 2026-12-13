@@ -153,7 +153,23 @@ public:
   void attachBooks(BookReader* epub, ConfigStore* store) { library_.attach(epub, store); }
   Library& library() { return library_; }
   // The agenda's calendars in /calendar on the card (app/Agenda.h).
-  void attachAgenda(ConfigStore* store) { agenda_.attach(store); }
+  void attachAgenda(ConfigStore* store) {
+    agenda_.attach(store);
+    card_ = store;
+  }
+  // Inkdeck: the welcome page (ui/screens/WelcomeScreen.h) is shown until it was closed once with this card in; the
+  // card remembers it in /config/welcome.done. Without a readable card it is shown at every start, because that is
+  // when it is needed most.
+  static constexpr const char* kWelcomeMarker = "/config/welcome.done";
+  bool welcomeSeen() { return card_ && card_->fileSize(kWelcomeMarker) >= 0; }
+  void markWelcomeSeen() {
+    if (card_) card_->write(kWelcomeMarker, "Inkdeck: the welcome page was read. Delete this file to see it again.\n");
+  }
+  // Whether the card can be read at all, for the welcome page.
+  bool cardReadable() {
+    std::vector<FileEntry> root;
+    return card_ && card_->list("/", root);
+  }
   Agenda& agenda() { return agenda_; }
   // The web page's password, for the device's own Wi-Fi screen (Inkdeck): the one in secrets.toml, or the
   // one the device made on a card that had none. Empty without a card. Never sent anywhere.
@@ -296,6 +312,7 @@ private:
   Memos memos_;
   Library library_;
   Agenda agenda_;
+  ConfigStore* card_ = nullptr;
   std::string webPassword_;
   RadioLink* radio_ = nullptr;
 };

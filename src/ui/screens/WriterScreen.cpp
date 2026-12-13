@@ -102,10 +102,16 @@ void WriterScreen::rebuild() {
   list_.setItems(std::move(items));
 }
 
+// Inkdeck: under the projects, two lines that say the web page can do more (writing from a phone or a computer,
+// the files).
+int WriterScreen::tipHeight() const {
+  return mode_ == Mode::Projects && !noCard_ ? 2 * font(FontSize::Small).lineHeight() + 6 : 0;
+}
+
 Rect WriterScreen::listArea(const Rect& area) {
   int top = pageTitleHeight(area, title());
   if (!problemKey_.empty()) top += font(FontSize::Small).lineHeight() + 2;
-  return {area.x, area.y + top, area.w, area.h - top};
+  return {area.x, area.y + top, area.w, area.h - top - tipHeight()};
 }
 
 void WriterScreen::draw(Display& display, const Rect& area) {
@@ -160,6 +166,15 @@ void WriterScreen::draw(Display& display, const Rect& area) {
     return;
   }
   list_.draw(display, listArea(area));
+  if (tipHeight() > 0) {
+    int ty = area.bottom() - tipHeight() + 4;
+    display.fillRect({area.x + 4, ty - 3, area.w - 8, 1}, true);
+    for (std::string_view line : text::wrap(small, t().get("writer.web-tip"), area.w - 12)) {
+      if (ty + small.lineHeight() > area.bottom()) break;
+      text::draw(display, small, area.x + 6, ty, line);
+      ty += small.lineHeight();
+    }
+  }
 }
 
 SoftKeys WriterScreen::keys() {

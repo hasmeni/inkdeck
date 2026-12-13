@@ -41,6 +41,9 @@ struct Input {
   // The key came from a tap on a soft key, not from the keyboard. The writer's editor needs the difference:
   // there Backspace deletes and Enter breaks the line, while the soft keys close and save.
   bool softKey = false;
+  // Inkdeck: the key came from a swipe on the screen (board/Cst66xx.h): Up for a finger moving down or right, Down
+  // for one moving up or left. A screen that scrolls may take a swipe as a larger step (a list: a screenful).
+  bool swipe = false;
 
   static Input pressed(Key k) {
     Input i;
@@ -51,6 +54,11 @@ struct Input {
     Input i;
     i.kind = Kind::Text;
     i.character = codePoint;
+    return i;
+  }
+  static Input swiped(Key k) {
+    Input i = pressed(k);
+    i.swipe = true;
     return i;
   }
   static Input touch(int px, int py) {

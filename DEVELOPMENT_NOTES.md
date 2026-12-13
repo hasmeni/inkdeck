@@ -138,9 +138,10 @@ microphone). Recording and playback verified on the device on 2026-12-12.
 
 ## Known limits and ideas
 
-- The partial refresh of the panel takes about half a second, and every tenth change is a full refresh
-  (Phone OS's policy, `src/ui/RefreshPolicy.h`): while typing fast, keys are taken in batches, one picture
-  per batch. A writer-specific policy (fewer full refreshes while the editor is open) would help.
+- The partial refresh of the panel takes about half a second: while typing fast, keys are taken in batches, one
+  picture per batch. Elsewhere every tenth change is a full refresh (Phone OS's policy); in the editor, since 0.1.2,
+  at most every 40th, and when the writer pauses for 4 s after at least 6 partial refreshes (`src/ui/RefreshPolicy.h`,
+  typing mode, set by `EditorScreen::draw` through `Display::setRefreshMode`). Values to tune on the device.
 - No undo, no search, no rename or delete of documents on the device (use the web page), no Git sync, no
   Fountain formatting (Draftling has them; they are not ported).
 
